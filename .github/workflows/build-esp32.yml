@@ -31,6 +31,9 @@ jobs:
       - name: Compile firmware and LittleFS
         run: |
           cd "$PROJECT_DIR"
+          # Source uses legacy Mbed TLS SHA-256 APIs; pin Arduino-ESP32/IDF 5.x platform
+          # because Espressif IDF 6.x removed the mbedtls/sha256.h legacy header.
+          sed -i 's|platform = espressif32$|platform = espressif32@6.10.0|' platformio.ini
           pio run -e esp32-c3
           pio run -e esp32-c3 -t buildfs
 
