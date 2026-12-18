@@ -1,0 +1,55 @@
+name: Build DS GAME ESP32-C3 Firmware
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'DS-GAME-Relay-PS-Kasir-Lokal-source.zip'
+      - '.github/workflows/build-esp32.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install unzip and Python
+        run: sudo apt-get update && sudo apt-get install -y unzip python3-pip
+
+      - name: Extract project ZIP
+        run: |
+          mkdir -p project
+          unzip -q DS-GAME-Relay-PS-Kasir-Lokal-source.zip -d project
+          ROOT="$(find project -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+          test -f "$ROOT/platformio.ini"
+          echo "PROJECT_DIR=$ROOT" >> "$GITHUB_ENV"
+
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+
+      - name: Compile firmware and LittleFS
+        run: |
+          cd "$PROJECT_DIR"
+          pio run -e esp32-c3
+          pio run -e esp32-c3 -t buildfs
+
+      - name: Package firmware outputs
+        run: |
+          mkdir -p output
+          cp "$PROJECT_DIR/.pio/build/esp32-c3/firmware.bin" output/firmware.bin
+          if [ -f "$PROJECT_DIR/.pio/build/esp32-c3/littlefs.bin" ]; then
+            cp "$PROJECT_DIR/.pio/build/esp32-c3/littlefs.bin" output/littlefs.bin
+          elif [ -f "$PROJECT_DIR/.pio/build/esp32-c3/spiffs.bin" ]; then
+            cp "$PROJECT_DIR/.pio/build/esp32-c3/spiffs.bin" output/littlefs.bin
+          fi
+          cp "$PROJECT_DIR/platformio.ini" output/
+          ls -lh output
+
+      - name: Upload compiled files
+        uses: actions/upload-artifact@v4
+        with:
+          name: DS-GAME-ESP32-C3-firmware
+          path: output/*
+          if-no-files-found: error
+          retention-days: 14
