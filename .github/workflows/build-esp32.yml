@@ -25,6 +25,14 @@ jobs:
           test -f "$ROOT/platformio.ini"
           echo "PROJECT_DIR=$ROOT" >> "$GITHUB_ENV"
 
+      - name: Upload extracted source for dashboard redesign
+        uses: actions/upload-artifact@v4
+        with:
+          name: DS-GAME-ESP32-C3-extracted-source
+          path: project/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Install PlatformIO
         run: pip install --upgrade platformio
 
