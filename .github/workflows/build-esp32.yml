@@ -64,3 +64,5 @@ jobs:
           path: output/*
           if-no-files-found: error
           retention-days: 14
+
+# Trigger source extraction for the DS GAME dashboard redesign.
